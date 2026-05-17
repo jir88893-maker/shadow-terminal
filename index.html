@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadow Terminal</title>  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Consolas, monospace;
+    }
+
+    body {
+      background: black;
+      color: #00ff88;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    #matrix {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.25;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(0,255,0,0.08) 1px, transparent 1px);
+      background-size: 100% 3px;
+      pointer-events: none;
+      opacity: 0.2;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      border: 1px solid #00ff88;
+      padding: 25px;
+      background: rgba(0,0,0,0.85);
+      box-shadow: 0 0 25px #00ff88;
+      margin-top: 30px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 15px;
+      text-shadow: 0 0 10px #00ff88;
+    }
+
+    p {
+      margin-bottom: 15px;
+      line-height: 1.6;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      background: black;
+      color: #00ff88;
+      border: 1px solid #00ff88;
+      padding: 12px;
+      margin-top: 10px;
+      margin-bottom: 15px;
+      resize: none;
+      outline: none;
+      font-size: 1rem;
+    }
+
+    button {
+      background: black;
+      color: #00ff88;
+      border: 1px solid #00ff88;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #00ff88;
+      color: black;
+      box-shadow: 0 0 20px #00ff88;
+    }
+
+    .message-box {
+      border: 1px solid #00ff88;
+      padding: 20px;
+      margin-top: 20px;
+      min-height: 150px;
+      white-space: pre-wrap;
+      box-shadow: inset 0 0 10px #00ff88;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .blink {
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    .footer {
+      margin-top: 30px;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+  </style></head>
+<body><canvas id="matrix"></canvas>
+
+  <div class="container"><div class="topbar">
+  <h1>SHADOW TERMINAL <span class="blink">█</span></h1>
+  <button onclick="showLogin()">ADMIN ACCESS</button>
+</div>
+
+<p>
+  Public global transmission feed. Because humanity apparently needed another mysterious green-text website.
+</p>
+
+<div class="message-box" id="publicMessage">
+  Loading transmission...
+</div>
+
+<div id="loginBox" class="hidden">
+  <h2 style="margin-top:30px;">ADMIN LOGIN</h2>
+
+  <input type="password" id="password" placeholder="ENTER ADMIN PASSWORD" />
+
+  <button onclick="login()">ENTER SYSTEM</button>
+</div>
+
+<div id="adminPanel" class="hidden">
+  <h2 style="margin-top:30px;">ADMIN PANEL</h2>
+
+  <textarea id="messageInput" rows="8" placeholder="WRITE GLOBAL MESSAGE..."></textarea>
+
+  <button onclick="saveMessage()">BROADCAST MESSAGE</button>
+</div>
+
+<div class="footer">
+  encrypted global node • online • secure-ish • probably watched by 17 governments
+</div>
+
+  </div>  <!-- Firebase -->  <script type="module">
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+    // =========================
+    // PASTE YOUR FIREBASE CONFIG HERE
+    // =========================
+
+    const SUPABASE_URL = "https://mogewioxqfmrywjxtsuo.supabase.co";
+
+    const SUPABASE_KEY = "sb_publishable_CFqTSfObQSNNVjBcBzf1vg_znB_NsHy";
+
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const messageRef = doc(db, "globalMessage", "messageData");
+
+
+    async function loadMessage() {
+      const docSnap = await getDoc(messageRef);
+
+      if (docSnap.exists()) {
+        document.getElementById("publicMessage").innerText = docSnap.data().text;
+      } else {
+        document.getElementById("publicMessage").innerText = "No transmission found.";
+      }
+    }
+
+
+    window.showLogin = function () {
+      document.getElementById("loginBox").classList.remove("hidden");
+    }
+
+
+    // CHANGE PASSWORD HERE
+    const ADMIN_PASSWORD = "shadow123";
+
+
+    window.login = function () {
+      const pass = document.getElementById("password").value;
+
+      if (pass === ADMIN_PASSWORD) {
+        document.getElementById("adminPanel").classList.remove("hidden");
+        alert("ACCESS GRANTED");
+      } else {
+        alert("ACCESS DENIED");
+      }
+    }
+
+
+    window.saveMessage = async function () {
+      const text = document.getElementById("messageInput").value;
+
+      await setDoc(messageRef, {
+        text: text
+      });
+
+      document.getElementById("publicMessage").innerText = text;
+
+      alert("GLOBAL MESSAGE UPDATED");
+    }
+
+
+    loadMessage();
+
+
+    // MATRIX EFFECT
+    const canvas = document.getElementById("matrix");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const letters = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@%&";
+    const fontSize = 14;
+    const columns = canvas.width / fontSize;
+
+    const drops = [];
+
+    for (let x = 0; x < columns; x++) {
+      drops[x] = 1;
+    }
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(0,0,0,0.05)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#00ff88";
+      ctx.font = fontSize + "px monospace";
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = letters.charAt(Math.floor(Math.random() * letters.length));
+
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+
+        drops[i]++;
+      }
+    }
+
+    setInterval(drawMatrix, 35);
+
+    window.addEventListener("resize", () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+  </script></body>
+</html>
